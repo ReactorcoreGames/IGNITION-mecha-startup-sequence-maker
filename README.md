@@ -1,5 +1,17 @@
 # IGNITION — startup sequence studio
 
+<img width="1280" height="720" alt="cover_1280x720_img" src="https://github.com/user-attachments/assets/af3a2d30-98c4-41db-af5e-c8f0ee5e0a5e" />
+
+<img width="1920" height="1020" alt="screenshot (1)" src="https://github.com/user-attachments/assets/2c1b2dc4-4037-4dec-8ab1-aa6a0907910e" />
+
+## VIDEO:
+https://www.youtube.com/watch?v=Q2czJLADIas
+
+## GET IT HERE:
+https://reactorcore.itch.io/ignition-mecha-startup-sequence-maker
+
+## About
+
 Make a cinematic boot-up video for your machine — mecha, starship, tank,
 battle-station, gaming rig, anything with a reactor and an attitude.
 
