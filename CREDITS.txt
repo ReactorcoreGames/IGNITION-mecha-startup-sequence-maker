@@ -1,0 +1,30 @@
+IGNITION — asset credits
+
+ICONS (assets/images)
+  From game-icons.net, Creative Commons BY 3.0 (or CC0 where noted in
+  assets/images/!license.txt). Icons made by Lorc, Delapouite, Skoll,
+  Willdabeast, DarkZaitzev, Faithtoken, Cathelineau, and the other
+  contributors listed in assets/images/!license.txt.
+  License text: https://creativecommons.org/licenses/by/3.0/
+
+FONTS (assets/fonts)
+  Free / open-license display and terminal fonts by their respective
+  designers, including: Oxanium (SIL OFL), Audiowide (SIL OFL),
+  Share Tech Mono (SIL OFL), Iceland (SIL OFL), Exo 2 (SIL OFL),
+  Nulshock, Operation Napalm, EuroStyle, UAV-OSD-Mono, and others.
+
+SOUND EFFECTS (assets/audio)
+  CC0 / free interface sound pack bundled with the project.
+
+Built with Electron and FFmpeg (via ffmpeg-static; FFmpeg is licensed
+under the LGPL/GPL — see https://ffmpeg.org/legal.html).
+
+HTML EXPORT PREVIEWER (tools/html-preview/server.exe)
+  Bundled static file server built on Mongoose, by Cesanta Software Limited,
+  licensed under the GNU GPL v2 — see tools/html-preview/LICENSE. IGNITION's
+  own source is published alongside this release, satisfying the GPL.
+
+PROGRAM (IGNITION)
+  Copyright 2026 Reactorcore Games
+  https://reactorcoregames.github.io/
+  https://linktr.ee/reactorcore

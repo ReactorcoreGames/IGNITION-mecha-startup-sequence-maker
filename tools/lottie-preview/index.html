@@ -1,0 +1,277 @@
+<!-- IGNITION Lottie/JSON export viewer — a standalone dev tool, not shipped
+     app code (see package.json build.files — this tools/ folder isn't in
+     it). Loads a real {name}-lottie/ export folder directly via a
+     webkitdirectory file input: real fonts from its fonts/, real emblem
+     from its images/, no manual copying into test/ like the old
+     preview_lottie.bat harness required.
+
+     webkitdirectory works over plain file:// in Chrome, Edge, Firefox, and
+     Brave alike (unlike the File System Access API's showDirectoryPicker(),
+     which is Chromium-only and was the first approach tried here — it also
+     needs a secure context, so file:// wouldn't have worked for it anyway).
+     Just double-click this file, or use the sibling preview_lottie.bat /
+     `npm run preview-lottie` if you'd rather serve it over localhost. -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>IGNITION — Lottie preview</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14161a; color: #cfd6dd; font: 13px/1.4 -apple-system, Segoe UI, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #1c1f24; border-bottom: 1px solid #2c3038; flex-wrap: wrap; }
+  button { background: #2a2e35; color: #cfd6dd; border: 1px solid #3a3f48; border-radius: 4px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  button:hover:not(:disabled) { background: #343941; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  select { background: #2a2e35; color: #cfd6dd; border: 1px solid #3a3f48; border-radius: 4px; padding: 6px 10px; font: inherit; }
+  #status { color: #8a919c; margin-left: auto; text-align: right; max-width: 40%; }
+  #stageWrap { flex: 1; position: relative; overflow: hidden; background: #0a0b0d; }
+  #stage { width: 1920px; height: 1080px; background: #000; position: absolute; top: 50%; left: 50%; transform-origin: center center; }
+  #scrubRow { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #1c1f24; border-top: 1px solid #2c3038; }
+  #scrub { flex: 1; }
+  #frameLabel { min-width: 90px; text-align: right; color: #8a919c; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="pickBtn">Pick export folder…</button>
+  <input id="folderInput" type="file" webkitdirectory directory multiple style="display:none">
+  <select id="jsonSelect" disabled><option>— pick a folder first —</option></select>
+  <span id="status"></span>
+</div>
+<div id="stageWrap"><div id="stage"></div></div>
+<div id="scrubRow">
+  <button id="playBtn" disabled>▶</button>
+  <input id="scrub" type="range" min="0" max="0" value="0" disabled>
+  <span id="frameLabel">0 / 0</span>
+</div>
+<script src="lottie.min.js"></script>
+<script>
+'use strict';
+
+// Builtin family→filename table, mirrored from src/renderer/config.js's
+// FONT_FILES (kept as a static copy — that module has unrelated app imports
+// that won't resolve from this standalone page).
+const BUILTIN_FONTS = [
+  ['Nulshock', 'Nulshock Bd.otf'],
+  ['Iceland', 'Iceland-Regular.ttf'],
+  ['Audiowide', 'Audiowide-Regular.ttf'],
+  ['OperationNapalm', 'OperationNapalm-Regular.ttf'],
+  ['EuroStyle', 'EuroStyle Normal.ttf'],
+  ['Oxanium', 'Oxanium-Bold.ttf'],
+  ['OxaniumSemi', 'Oxanium-SemiBold.ttf'],
+  ['ShareTechMono', 'ShareTechMono-Regular.ttf'],
+  ['UAVOSD', 'UAV-OSD-Mono.ttf'],
+  ['SGA2', 'SGA2.ttf'],
+];
+
+const pickBtn = document.getElementById('pickBtn');
+const folderInput = document.getElementById('folderInput');
+const jsonSelect = document.getElementById('jsonSelect');
+const statusEl = document.getElementById('status');
+const stageWrap = document.getElementById('stageWrap');
+const stage = document.getElementById('stage');
+const playBtn = document.getElementById('playBtn');
+const scrub = document.getElementById('scrub');
+const frameLabel = document.getElementById('frameLabel');
+
+// #stage is always a fixed 1920x1080 design-space canvas — scale it down
+// (never up) to fit whatever's left of the window after the top/bottom bars,
+// centered, instead of rendering at native size with the rest cropped by
+// #stageWrap's overflow.
+function fitStage() {
+  const scale = Math.min(stageWrap.clientWidth / 1920, stageWrap.clientHeight / 1080, 1);
+  stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+}
+window.addEventListener('resize', fitStage);
+fitStage();
+
+// Populated per folder pick: top-level basename -> File, for jsonFiles/
+// fonts/{name} -> File, images/{name} -> File. webkitRelativePath looks
+// like "ares-7-lottie/fonts/Nulshock Bd.otf" — the first segment is the
+// picked folder's own name, which we strip since it's arbitrary.
+let jsonFiles = new Map();
+let fontFiles = new Map();
+let imageFiles = new Map();
+let wavPresent = false;
+
+let anim = null;
+let playing = false;
+let objectUrls = [];
+
+function setStatus(msg) { statusEl.textContent = msg; }
+
+function revokeObjectUrls() {
+  for (const u of objectUrls) URL.revokeObjectURL(u);
+  objectUrls = [];
+}
+
+// Family name a builtin font's filename would be registered under by the
+// real app (fonts.js loadBuiltinFonts — keyed by the pretty family name),
+// or the deterministic pattern fonts.js registerFontFile() uses for
+// user-picked custom fonts. A JSON's fonts.list[].fFamily could be either,
+// depending on whether the export used a builtin or custom font, so register
+// each file under both candidate names — cheap, and avoids guessing wrong.
+function candidateFamilies(filename) {
+  const families = ['UF_' + filename.replace(/[^a-zA-Z0-9]/g, '_')];
+  const builtin = BUILTIN_FONTS.find(([, file]) => file === filename);
+  if (builtin) families.push(builtin[0]);
+  return families;
+}
+
+pickBtn.addEventListener('click', () => folderInput.click());
+
+folderInput.addEventListener('change', () => {
+  const files = Array.from(folderInput.files || []);
+  jsonFiles = new Map();
+  fontFiles = new Map();
+  imageFiles = new Map();
+  wavPresent = false;
+
+  for (const file of files) {
+    // Strip the picked folder's own top-level segment.
+    const parts = file.webkitRelativePath.split('/').slice(1);
+    if (parts.length === 1 && /\.json$/i.test(parts[0])) {
+      jsonFiles.set(parts[0], file);
+    } else if (parts.length === 2 && parts[0] === 'fonts') {
+      fontFiles.set(parts[1], file);
+    } else if (parts.length === 2 && parts[0] === 'images') {
+      imageFiles.set(parts[1], file);
+    } else if (parts.length === 1 && /^export\.wav$/i.test(parts[0])) {
+      wavPresent = true;
+    }
+  }
+
+  jsonSelect.innerHTML = '';
+  if (!jsonFiles.size) {
+    jsonSelect.innerHTML = '<option>— no .json files found —</option>';
+    jsonSelect.disabled = true;
+    setStatus('No .json files at the top level of that folder. Pick a {name}-lottie/ export folder.');
+    return;
+  }
+  for (const name of [...jsonFiles.keys()].sort()) {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    jsonSelect.appendChild(opt);
+  }
+  jsonSelect.disabled = false;
+  setStatus(`${jsonFiles.size} JSON file(s) found — loading fonts/images…`);
+  loadForSelection();
+});
+
+jsonSelect.addEventListener('change', loadForSelection);
+
+async function loadForSelection() {
+  if (!jsonFiles.size || jsonSelect.disabled) return;
+  const name = jsonSelect.value;
+  playBtn.disabled = true;
+  scrub.disabled = true;
+  stopPlayback();
+  revokeObjectUrls();
+
+  await Promise.allSettled([...fontFiles.entries()].map(async ([fname, file]) => {
+    const url = URL.createObjectURL(file);
+    objectUrls.push(url);
+    for (const fam of candidateFamilies(fname)) {
+      try {
+        const ff = new FontFace(fam, `url("${url}")`);
+        await ff.load();
+        document.fonts.add(ff);
+      } catch (e) {
+        console.warn('font load failed', fam, fname, e);
+      }
+    }
+  }));
+
+  const imageMap = new Map();
+  for (const [fname, file] of imageFiles.entries()) {
+    const url = URL.createObjectURL(file);
+    objectUrls.push(url);
+    imageMap.set(fname, url);
+  }
+
+  const animationData = JSON.parse(await jsonFiles.get(name).text());
+
+  // Rewrite asset refs (u:'images/', p:'file.png' — see lottie-build.js's
+  // imageAsset()) to the blob URLs we just created, since there's no server
+  // path lottie-web could otherwise fetch them from.
+  if (Array.isArray(animationData.assets)) {
+    for (const a of animationData.assets) {
+      if (a.p && imageMap.has(a.p)) { a.u = ''; a.p = imageMap.get(a.p); a.e = 1; }
+    }
+  }
+
+  if (anim) { anim.destroy(); anim = null; }
+  stage.innerHTML = '';
+
+  const wavNote = wavPresent
+    ? ' — export.wav also present in this folder (open separately to listen; not synced here, Lottie has no audio spec).'
+    : '';
+
+  setStatus(`${fontFiles.size} font file(s), ${imageMap.size} image(s) loaded. Rendering…`);
+
+  anim = lottie.loadAnimation({
+    container: stage,
+    renderer: 'svg',
+    autoplay: false,
+    loop: true,
+    animationData,
+  });
+
+  const domLoaded = new Promise((resolve, reject) => {
+    anim.addEventListener('DOMLoaded', resolve);
+    anim.addEventListener('data_failed', () => reject(new Error('data_failed')));
+    setTimeout(() => reject(new Error('timeout waiting for DOMLoaded (check DevTools console for font errors)')), 8000);
+  });
+
+  try {
+    await domLoaded;
+  } catch (e) {
+    setStatus('Failed to load: ' + e.message);
+    return;
+  }
+
+  scrub.max = String(Math.max(0, Math.round(anim.totalFrames - 1)));
+  scrub.value = '0';
+  scrub.disabled = false;
+  playBtn.disabled = false;
+  updateFrameLabel(0);
+  fitStage();
+  anim.addEventListener('enterFrame', () => {
+    if (playing) {
+      scrub.value = String(Math.round(anim.currentFrame));
+      updateFrameLabel(anim.currentFrame);
+    }
+  });
+
+  setStatus(`Ready — ${Math.round(anim.totalFrames)} frames @ ${Math.round(anim.frameRate)}fps.${wavNote}`);
+}
+
+function updateFrameLabel(f) {
+  frameLabel.textContent = `${Math.round(f)} / ${Math.round(anim.totalFrames - 1)}`;
+}
+
+function stopPlayback() {
+  playing = false;
+  playBtn.textContent = '▶';
+  if (anim) anim.pause();
+}
+
+playBtn.addEventListener('click', () => {
+  if (!anim) return;
+  playing = !playing;
+  playBtn.textContent = playing ? '⏸' : '▶';
+  if (playing) anim.play(); else anim.pause();
+});
+
+scrub.addEventListener('input', () => {
+  if (!anim) return;
+  stopPlayback();
+  const f = Number(scrub.value);
+  anim.goToAndStop(f, true);
+  updateFrameLabel(f);
+});
+</script>
+</body>
+</html>

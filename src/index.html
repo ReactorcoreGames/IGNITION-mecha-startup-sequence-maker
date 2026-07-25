@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>IGNITION</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header id="topbar">
+    <div class="logo">
+      <span class="logo-mark">▲</span>
+      <span class="logo-text">IGNITION</span>
+      <span class="logo-sub">startup sequence studio | By <a id="link-topbar" class="brand-link" href="#">Reactorcore</a></span>
+    </div>
+    <div class="topbar-right">
+      <button id="btn-help" class="ghost-btn help-btn" title="Quick-start guide">? QUICK START</button>
+      <button id="btn-surprise" class="ghost-btn surprise-btn" title="Randomize the whole machine — name, look, sounds, widgets">🎲 SURPRISE ME</button>
+      <button id="btn-export" class="primary-btn" title="Export using the format selected in 07 · OUTPUT">EXPORT</button>
+    </div>
+  </header>
+
+  <main>
+    <aside id="panel">
+      <details class="group" open>
+        <summary><span class="num">01</span> YOUR MACHINE</summary>
+        <div class="group-body">
+          <label class="field">
+            <span>NAME</span>
+            <input id="f-name" type="text" maxlength="24" spellcheck="false" />
+          </label>
+          <div class="field">
+            <span>EMBLEM</span>
+            <button id="btn-emblem" class="emblem-btn" title="Pick a symbol from 4,000+ icons"><canvas id="emblem-thumb" width="44" height="44"></canvas><span id="emblem-name">choose…</span></button>
+          </div>
+        </div>
+      </details>
+
+      <details class="group">
+        <summary><span class="num">02</span> PHASE I · WELCOME
+          <label class="phase-toggle" title="Include this phase in the video"><input type="checkbox" id="p1-on" checked /></label>
+        </summary>
+        <div class="group-body">
+          <div class="speed-row" title="Playback speed of this phase — higher is faster"><span>SPEED</span><input type="range" id="p1-speed" min="0.5" max="5" step="0.1" value="1" /><b id="p1-speed-val">×1.0</b></div>
+          <label class="toggle-row toggle-row-tight" title="When on, 'LABEL: text' lines get a boxed label tag">
+            <input id="f-tags" type="checkbox" checked />
+            <span>Turn "LABEL: text" into tags</span>
+          </label>
+          <label class="field">
+            <span>INTRO LINES — one per line</span>
+            <textarea id="f-intro" rows="4" spellcheck="false"></textarea>
+          </label>
+          <label class="field">
+            <span>BOOT LOG (top-left) — {VER} inserts your version</span>
+            <textarea id="f-bootlog" rows="5" spellcheck="false"></textarea>
+          </label>
+          <label class="field">
+            <span>CHARGE METER LABEL (top-right)</span>
+            <input id="f-charge" type="text" maxlength="24" spellcheck="false" />
+          </label>
+        </div>
+      </details>
+
+      <details class="group">
+        <summary><span class="num">03</span> PHASE II · POWER UP
+          <label class="phase-toggle" title="Include this phase in the video"><input type="checkbox" id="p2-on" checked /></label>
+        </summary>
+        <div class="group-body">
+          <div class="speed-row" title="Playback speed of this phase — higher is faster"><span>SPEED</span><input type="range" id="p2-speed" min="0.5" max="5" step="0.1" value="1" /><b id="p2-speed-val">×1.0</b></div>
+          <div id="systems-list"></div>
+          <button id="btn-add-system" class="ghost-btn wide">+ ADD SYSTEM</button>
+          <label class="field">
+            <span>FINALE MESSAGE</span>
+            <input id="f-finale" type="text" maxlength="30" spellcheck="false" />
+          </label>
+          <div class="field"><span>STAMP IMPACT <i class="hint" title="How hard the finale message hits: SUBTLE fades in calmly, HEAVY shakes the screen">?</i></span>
+            <div id="stamp-chips" class="chip-row"></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="group">
+        <summary><span class="num">04</span> PHASE III · HUD
+          <label class="phase-toggle" title="Include this phase in the video"><input type="checkbox" id="p3-on" checked /></label>
+        </summary>
+        <div class="group-body">
+          <div class="speed-row" title="Playback speed of this phase — higher is faster"><span>SPEED</span><input type="range" id="p3-speed" min="0.5" max="5" step="0.1" value="1" /><b id="p3-speed-val">×1.0</b></div>
+          <div class="field-row">
+            <label class="field" title="Navigation instruments matching where your machine operates"><span>ENVIRONMENT</span><select id="hud-nav"></select></label>
+            <label class="field" title="The aiming element in the middle of the HUD"><span>RETICLE</span><select id="hud-reticle"></select></label>
+          </div>
+          <div class="speed-row" title="Rerolls starting headings, depths, altitudes and tilt of the nav instruments">
+            <span>NAV VARIATION</span>
+            <button id="btn-nav-seed" class="mini-btn">🎲</button>
+            <b id="nav-seed-val">#7</b>
+          </div>
+          <div class="field"><span>WIDGETS — 2 left · 3 right <button id="btn-widget-dice" class="mini-btn" title="Randomize all five widgets">🎲</button></span>
+            <div class="slot-grid" id="slot-grid"></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary><span class="num">05</span> LOOK</summary>
+        <div class="group-body">
+          <div class="field"><span>ACCENT COLOR <i class="hint" title="One color drives the whole video. Dark colors flip to a bright 'blueprint' style">?</i></span>
+            <div id="swatch-row" class="chip-row"></div>
+          </div>
+          <div class="field field-group-bg"><span>BACKGROUND <i class="hint" title="GREEN/BLUE/MAGENTA SCREEN export a flat color so you can overlay the HUD on your own footage">?</i></span>
+            <div id="bg-chips" class="chip-row"></div>
+          </div>
+          <div class="speed-row" title="Only affects the CINEMA background — lightens/darkens it within its light or dark range"><span>CINEMA TONE</span><input type="range" id="f-cinema-tone" min="-1" max="1" step="0.05" value="0" /><b id="f-cinema-tone-val">0%</b></div>
+          <div class="field field-group-bg"><span>CINEMA COLORIZE <i class="hint" title="Only affects the CINEMA background. NONE keeps it a neutral grey; pick a color to tint it instead, independent of the accent — handy when the accent itself is black/white/grey and has no color of its own">?</i></span>
+            <div id="cinema-color-row" class="chip-row"></div>
+          </div>
+          <div class="field-row">
+            <label class="field"><span>TITLE FONT</span><button id="btn-font-display" class="font-btn" title="Font for the big name and finale stamp">Nulshock</button></label>
+            <label class="field"><span>TERMINAL FONT</span><button id="btn-font-mono" class="font-btn" title="Font for console text, labels and numbers">ShareTechMono</button></label>
+          </div>
+        </div>
+      </details>
+
+      <details class="group">
+        <summary><span class="num">06</span> SOUND
+          <label class="phase-toggle" title="Include audio in the video"><input type="checkbox" id="f-sound" checked /></label>
+        </summary>
+        <div class="group-body">
+          <p class="section-note">Three sounds power the whole mix. Each can be swapped, muted, or re-balanced.</p>
+          <div id="sound-slots"></div>
+          <div class="speed-row" title="Shifts the pitch of all three sounds together"><span>PITCH</span><input type="range" id="f-pitch" min="-7" max="7" step="1" value="0" /><b id="f-pitch-val">0 st</b></div>
+        </div>
+      </details>
+
+      <details class="group">
+        <summary><span class="num">07</span> OUTPUT</summary>
+        <div class="group-body">
+          <div class="field"><span>FORMAT</span>
+            <div id="format-chips" class="chip-row format-chip-row"></div>
+          </div>
+          <p class="section-note" id="export-format-note"></p>
+          <div class="field-row" id="export-res-fps-row">
+            <label class="field" title="Video size — smaller sizes make smaller files"><span>RESOLUTION</span><select id="f-res"></select></label>
+            <label class="field" title="Frames per second — lower makes smaller files but choppier motion"><span>FRAME RATE</span><select id="f-fps"></select></label>
+          </div>
+        </div>
+      </details>
+
+      <footer class="panel-foot"><a id="link-footer" class="brand-link" href="#">Reactorcore @ linktr.ee/reactorcore</a></footer>
+    </aside>
+
+    <section id="stage">
+      <div id="preview-wrap">
+        <canvas id="preview"></canvas>
+      </div>
+      <div id="transport">
+        <button id="btn-play" class="play-btn" title="Play / pause (Space)">▶</button>
+        <div id="scrub">
+          <div id="scrub-track">
+            <div class="beat-seg" id="seg-1"><label>I · WELCOME</label></div>
+            <div class="beat-seg" id="seg-2"><label>II · POWER UP</label></div>
+            <div class="beat-seg" id="seg-3"><label>III · HUD ONLINE</label></div>
+            <div id="scrub-fill"></div>
+            <div id="scrub-head"></div>
+          </div>
+        </div>
+        <div id="timecode">0.0 / 0.0</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- emblem picker -->
+  <div id="picker" class="overlay hidden">
+    <div class="overlay-card">
+      <div class="overlay-head">
+        <h3>CHOOSE AN EMBLEM</h3>
+        <input id="picker-search" type="text" placeholder="search 4,000+ symbols… (e.g. dragon, skull, rocket)" spellcheck="false" />
+        <button id="picker-all" class="accent-btn">BROWSE ALL 4,000+</button>
+        <button id="picker-close" class="ghost-btn">✕</button>
+      </div>
+      <div id="picker-grid"></div>
+    </div>
+  </div>
+
+  <!-- font picker -->
+  <div id="font-picker" class="overlay hidden">
+    <div class="overlay-card">
+      <div class="overlay-head">
+        <h3 id="font-picker-title">TITLE FONT</h3>
+        <input id="font-search" type="text" placeholder="search — or just scroll, every font is previewed below" spellcheck="false" />
+        <button id="font-close" class="ghost-btn">✕</button>
+      </div>
+      <div id="font-grid"></div>
+    </div>
+  </div>
+
+  <!-- sound picker -->
+  <div id="sound-picker" class="overlay hidden">
+    <div class="overlay-card">
+      <div class="overlay-head">
+        <h3 id="sound-picker-title">PICK A SOUND</h3>
+        <input id="sound-search" type="text" placeholder="search 500+ sounds… press ▶ to hear one" spellcheck="false" />
+        <button id="sound-close" class="ghost-btn">✕</button>
+      </div>
+      <div id="sound-list"></div>
+    </div>
+  </div>
+
+  <!-- quick start help -->
+  <div id="help-modal" class="overlay hidden">
+    <div class="overlay-card help-card">
+      <div class="overlay-head">
+        <h3>QUICK START</h3>
+        <button id="help-close" class="ghost-btn">✕</button>
+      </div>
+      <div class="help-body">
+        <p><b>IGNITION makes a boot-up video for your machine</b> — a mech, starship, tank, computer, anything with a reactor and an attitude. The preview on the right is already playing a finished example. Make it yours:</p>
+        <ol>
+          <li><b>Name it.</b> Type your machine's name in <b>01 · YOUR MACHINE</b> and pick an emblem. That alone is 80% of the video.</li>
+          <li><b>Color it.</b> Pick an accent in <b>05 · LOOK</b>. Dark colors flip the whole video into a bright blueprint style.</li>
+          <li><b>Export it.</b> Pick a format in <b>07 · OUTPUT</b>, hit <b>EXPORT</b>, choose where to save, done.</li>
+        </ol>
+        <p>Want more? Open the other panels: every phase of the video has its own text, speed dial and on/off switch; the HUD has swappable widgets, reticles and nav instruments; three sounds power the whole soundtrack and can be swapped or re-pitched.</p>
+        <p><b>Feeling lucky?</b> <b>🎲 SURPRISE ME</b> rerolls the entire machine — great for finding a starting point you'd never have picked yourself.</p>
+        <p class="help-hint">Tips: click any text box and the preview jumps to the moment it affects · Space plays/pauses · drag the timeline to scrub · GREEN SCREEN background (05 · LOOK) exports a chroma-key overlay for your own footage.</p>
+        <p class="help-hint">IGNITION is made by <a id="link-help" class="brand-link" href="#">Reactorcore</a> — more tools and links at <a id="link-help-url" class="brand-link" href="#">linktr.ee/reactorcore</a>.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- export progress -->
+  <div id="export-modal" class="overlay hidden">
+    <div class="overlay-card narrow">
+      <h3 id="export-title">RENDERING…</h3>
+      <div class="progress"><div id="export-bar"></div></div>
+      <p id="export-status">preparing…</p>
+      <div class="overlay-actions">
+        <button id="export-cancel" class="ghost-btn">CANCEL</button>
+        <button id="export-open" class="primary-btn hidden">OPEN FOLDER</button>
+        <button id="export-done" class="ghost-btn hidden">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="renderer/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+{
+  "name": "ignition",
+  "productName": "IGNITION",
+  "version": "1.5.0",
+  "description": "Make a cinematic boot-up sequence video for your machine.",
+  "main": "src/main.js",
+  "author": "Reactor Core Games",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3",
+    "lottie-web": "^5.13.0"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0"
+  },
+  "build": {
+    "appId": "com.reactorcore.ignition",
+    "productName": "IGNITION",
+    "directories": {
+      "output": "dist"
+    },
+    "asar": false,
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "!assets/audio/*.py",
+      "node_modules/ffmpeg-static/**/*"
+    ],
+    "extraFiles": [
+      "README.md",
+      "guide.md",
+      "promo.md",
+      "CREDITS.txt",
+      "preview_lottie.bat",
+      "preview_html.bat",
+      {
+        "from": "promo",
+        "to": "promo"
+      },
+      {
+        "from": "tools",
+        "to": "tools"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    }
+  }
+}
